@@ -59,7 +59,13 @@
       <div v-else-if="!hotMoments.length" class="analysis-state">暂无片段报告</div>
       <ol v-else class="moments-list">
         <li v-for="moment in hotMoments" :key="moment.id" class="moment">
-          <ClipReportDetailCard :report="moment" @unlock="openUnlockDialog(moment)" @request-login="$emit('request-login')" />
+          <ClipReportDetailCard
+            :report="moment"
+            :timeline-base-url="vodExternalUrl"
+            :timeline-platform="platformLabel"
+            @unlock="openUnlockDialog(moment)"
+            @request-login="$emit('request-login')"
+          />
         </li>
       </ol>
     </section>

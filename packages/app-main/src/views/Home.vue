@@ -85,6 +85,8 @@
           <ClipReportDetailCard
             :key="selectedReport.id"
             :report="selectedReport"
+            :timeline-base-url="selectedReport.source_link"
+            :timeline-platform="selectedReport.platform"
             :unlock-disabled="reportBusy || needsDetail || unlockPrice !== null"
             @unlock="requestUnlock"
             @request-login="emit('request-login')"
