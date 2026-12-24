@@ -4,7 +4,7 @@
       <div>
         <h1>{{ recordingTitle || '回放热度分析' }}</h1>
         <div class="recording-meta">
-          <span v-if="analysis.streamer_name">{{ analysis.streamer_name }}</span>
+          <span v-if="analysis.streamer_name || transcription?.streamer_name">{{ analysis.streamer_name || transcription.streamer_name }}</span>
           <span class="platform-label" :data-platform="platformLabel">{{ platformLabel }}</span>
           <span class="video-id">视频 {{ analysis.video_id || videoId }}</span>
         </div>
@@ -21,6 +21,7 @@
     </header>
 
     <div v-if="loading" class="surface analysis-state" role="status">正在加载回放分析…</div>
+    <div v-else-if="analysisMissing" class="surface analysis-state">这场直播没有互动分析数据</div>
     <div v-else-if="error" class="surface analysis-state" role="status">
       <p>{{ error }}</p>
       <button type="button" class="btn btn-outline btn-sm" :disabled="refreshing" @click="refreshAnalysis">重新加载</button>
@@ -76,6 +77,15 @@
         </li>
       </ol>
     </section>
+
+    <RecordingTranscript
+      :video-id="String(videoId)"
+      :platform="platformLabel.toLowerCase()"
+      :video-url="vodExternalUrl"
+      :streamer-id="String($route.query.streamer_id || '')"
+      @loaded="transcription = $event"
+      @request-login="$emit('request-login')"
+    />
 
     <dialog ref="unlockDialog" class="workspace-dialog" aria-labelledby="recording-unlock-title" @click.self="closeUnlockDialog" @cancel="handleUnlockCancel">
       <div v-if="activeReport" class="workspace-dialog-content">
@@ -177,11 +187,12 @@ import { formatPlatformName } from '../utils/platform'
 import { showNotification } from '../utils/notification'
 import { checkDownloaderBridge, sendVODDownloadRequest } from '../utils/downloaderBridge'
 import ClipReportDetailCard from '../components/ClipReportDetailCard.vue'
+import RecordingTranscript from '../components/RecordingTranscript.vue'
 import Chart from 'chart.js/auto'
 
 export default {
   name: 'RecordingDetail',
-  components: { ClipReportDetailCard },
+  components: { ClipReportDetailCard, RecordingTranscript },
   emits: ['request-login'],
   setup(_, { emit }) {
     const TIME_SERIES_PAGE_SIZE = 1200
@@ -197,8 +208,10 @@ export default {
     const platform = ref(route.query.platform || '')
     const loading = ref(true)
     const error = ref('')
+    const analysisMissing = ref(false)
     const analysis = ref({})
-    const recordingTitle = computed(() => listTitle || analysis.value.video_info?.title?.trim())
+    const transcription = ref(null)
+    const recordingTitle = computed(() => listTitle || analysis.value.video_info?.title?.trim() || transcription.value?.title)
     const hotMoments = ref([])
     const reportsLoading = ref(true)
     const reportsError = ref('')
@@ -573,6 +586,8 @@ export default {
         loading.value = false
         void loadTimeSeriesPaged(version, windowsLen, thr, searchRange)
       } catch (e) {
+        analysisMissing.value = e.status === 404
+        if (analysisMissing.value) return
         console.error('RecordingDetail getAnalysis error', e)
         error.value = '回放分析加载失败，请重试。'
       }
@@ -637,6 +652,8 @@ export default {
       loading,
       error,
       analysis,
+      analysisMissing,
+      transcription,
       recordingTitle,
       hotMoments,
       timeSeriesData,
