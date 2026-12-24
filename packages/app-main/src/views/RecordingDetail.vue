@@ -9,9 +9,15 @@
           <span class="video-id">视频 {{ analysis.video_id || videoId }}</span>
         </div>
       </div>
-      <a v-if="vodExternalUrl" :href="vodExternalUrl" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
-        查看原视频 <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
-      </a>
+      <div class="recording-actions">
+        <button v-if="platformLabel === 'Twitch'" type="button" class="downloader-status" :data-connected="downloaderConnected" @click="checkDownloader">
+          <span class="status-dot" aria-hidden="true"></span>
+          {{ downloaderChecking ? '检测下载器…' : downloaderConnected ? '下载器已连接' : '下载器未连接' }}
+        </button>
+        <a v-if="vodExternalUrl" :href="vodExternalUrl" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+          查看原视频 <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+        </a>
+      </div>
     </header>
 
     <div v-if="loading" class="surface analysis-state" role="status">正在加载回放分析…</div>
@@ -63,6 +69,7 @@
             :report="moment"
             :timeline-base-url="vodExternalUrl"
             :timeline-platform="platformLabel"
+            @download-vod="downloadVod"
             @unlock="openUnlockDialog(moment)"
             @request-login="$emit('request-login')"
           />
@@ -168,6 +175,7 @@ import { useAuth } from '../composables/useAuth'
 import { usePointsWallet } from '../composables/usePointsWallet'
 import { formatPlatformName } from '../utils/platform'
 import { showNotification } from '../utils/notification'
+import { checkDownloaderBridge, sendVODDownloadRequest } from '../utils/downloaderBridge'
 import ClipReportDetailCard from '../components/ClipReportDetailCard.vue'
 import Chart from 'chart.js/auto'
 
@@ -200,6 +208,8 @@ export default {
     const unlockBusy = ref(false)
     const unlockError = ref('')
     const unlockNeedsRecharge = ref(false)
+    const downloaderConnected = ref(false)
+    const downloaderChecking = ref(false)
     const timeSeriesData = ref([])
     const chartCanvas = ref(null)
     const seriesLoading = ref(false)
@@ -219,6 +229,34 @@ export default {
       if (platformLabel.value === 'Twitch') return `https://www.twitch.tv/videos/${encodeURIComponent(id)}`
       return ''
     })
+
+    const checkDownloader = async () => {
+      if (platformLabel.value !== 'Twitch') return
+      downloaderChecking.value = true
+      try {
+        await checkDownloaderBridge()
+        downloaderConnected.value = true
+      } catch {
+        downloaderConnected.value = false
+      } finally {
+        downloaderChecking.value = false
+      }
+    }
+
+    const downloadVod = async (request) => {
+      if (platformLabel.value !== 'Twitch') {
+        showNotification('当前下载器联动仅支持 Twitch 回放。')
+        return
+      }
+      try {
+        await sendVODDownloadRequest(request)
+        downloaderConnected.value = true
+        showNotification('下载任务已发送，SubTuber Downloader 正在获取回放信息。')
+      } catch (downloadError) {
+        downloaderConnected.value = false
+        showNotification(downloadError.message || '下载器连接失败，请确认桌面端已启动。')
+      }
+    }
 
     const getOffsetSeconds = (item) => {
       const offset = item?.offset_seconds ?? item?.offset
@@ -577,6 +615,7 @@ export default {
     })
 
     onMounted(async () => {
+      if (platformLabel.value === 'Twitch') void checkDownloader()
       void fetchReports()
       await fetchAnalysisData()
       loading.value = false
@@ -605,6 +644,10 @@ export default {
       refreshing,
       showAdvanced,
       vodExternalUrl,
+      downloaderConnected,
+      downloaderChecking,
+      checkDownloader,
+      downloadVod,
       chartCanvas,
       seriesLoading,
       seriesError,
@@ -639,6 +682,12 @@ export default {
   color: var(--muted-2);
   font-size: .84rem;
 }
+.recording-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: .6rem; }
+.downloader-status { display: inline-flex; align-items: center; gap: .4rem; padding: .35rem .15rem; border: 0; background: transparent; color: var(--muted-2); font: inherit; font-size: .76rem; cursor: pointer; }
+.downloader-status:hover { color: var(--accent); }
+.status-dot { width: .48rem; height: .48rem; border-radius: 50%; background: #a0a6b5; }
+.downloader-status[data-connected="true"] .status-dot { background: #16886c; box-shadow: 0 0 0 3px rgb(22 136 108 / 12%); }
+.downloader-status:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 .video-id { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .analysis-state { color: var(--muted-2); text-align: center; padding: 2.8rem 1rem; font-size: .86rem; }
 .analysis-state p { margin: 0 0 .65rem; }
@@ -669,6 +718,7 @@ export default {
 @media (max-width: 560px) {
   .time-series-chart, .hot-moments .analysis-header, .moments-list { padding-inline: .85rem; }
   .time-series-chart .analysis-header { align-items: flex-start; }
+  .recording-actions { justify-content: flex-start; }
 }
 
 .advanced-modal-overlay {
