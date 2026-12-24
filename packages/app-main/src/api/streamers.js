@@ -46,6 +46,11 @@ export async function addStreamerRecording(streamerId, url) {
   }, '添加录像失败，请稍后重试。');
 }
 
+// 转录服务出错时整个队列会暂停：{ paused, reason, resume_at }
+export async function getTranscriptionQueueStatus() {
+  return requestJson('/api/transcriptions/status', {}, '转录队列状态加载失败');
+}
+
 // 没有转录任务时返回 null
 export async function getRecordingTranscription(videoId, platform) {
   const query = new URLSearchParams({ platform });

@@ -1,3 +1,9 @@
+/** 转录失败的原因；旧记录可能带着整页 HTML，只取前面的说明 */
+export function transcriptionError(task) {
+  const text = (task?.last_error || '').split('<')[0].replace(/\s+/g, ' ').replace(/[:：\s]+$/, '').trim()
+  return text.length > 160 ? `${text.slice(0, 160)}…` : text
+}
+
 /** 转录任务在界面上的状态文字和图标 */
 export function describeTranscription(task) {
   if (!task) return { state: 'none', label: '未转录', icon: 'bi-dash' }

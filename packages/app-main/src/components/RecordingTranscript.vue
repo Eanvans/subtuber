@@ -9,6 +9,7 @@
       <a v-if="lines.length" :href="srtUrl" class="btn btn-outline btn-sm"><i class="bi bi-download" aria-hidden="true"></i> 下载 SRT</a>
     </header>
 
+    <TranscriptionPauseNotice v-if="!loading && task?.status !== 'succeeded'" />
     <div v-if="loading" class="transcript-state" role="status">正在加载转录…</div>
     <div v-else-if="error" class="transcript-state" role="status">
       <p>{{ error }}</p>
@@ -16,6 +17,7 @@
     </div>
     <div v-else-if="!task || task.status === 'failed'" class="transcript-state">
       <p>{{ task ? '这场直播转录失败。' : '这场直播还没有转录。' }}</p>
+      <p v-if="transcriptionError(task)" class="failure-reason">原因：{{ transcriptionError(task) }}</p>
       <button v-if="streamerId" type="button" class="btn btn-outline btn-sm" :disabled="requesting" @click="requestTranscription">
         {{ requesting ? '正在提交…' : !currentUser ? '登录后转录' : task ? '重新转录' : '转录这场直播' }}
       </button>
@@ -53,7 +55,8 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { addStreamerRecording, getRecordingTranscript, getRecordingTranscription, recordingTranscriptSrtUrl } from '../api/streamers'
 import { useAuth } from '../composables/useAuth'
 import { formatClock } from '../utils/duration'
-import { describeTranscription } from '../utils/transcription'
+import { describeTranscription, transcriptionError } from '../utils/transcription'
+import TranscriptionPauseNotice from './TranscriptionPauseNotice.vue'
 
 const POLL_INTERVAL_MS = 15_000
 const props = defineProps({
@@ -172,6 +175,7 @@ onBeforeUnmount(() => {
 .transcript-state { margin: 0; padding: 2.8rem 1rem; border-top: 1px solid var(--border); color: var(--muted-2); font-size: .86rem; text-align: center; }
 .transcript-state p { margin: 0 0 .65rem; }
 .transcript-state .hint { margin: .65rem 0 0; font-size: .79rem; }
+.transcript-state .failure-reason { font-size: .79rem; overflow-wrap: anywhere; }
 .transcript-state .request-error { margin: .65rem 0 0; color: #a82632; }
 .transcript-state progress { width: min(320px, 100%); accent-color: var(--accent); }
 .transcript-search { display: flex; align-items: center; gap: .75rem; padding: 0 1.25rem 1rem; }

@@ -41,6 +41,7 @@
           </button>
         </div>
       </header>
+      <TranscriptionPauseNotice />
       <div v-if="loading" class="vod-state" role="status">正在加载直播回放…</div>
       <div v-else-if="error" class="vod-state" role="status">
         <p>{{ error }}</p>
@@ -74,6 +75,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { getStreamerVODs, subscribe, subscribeStreamer } from '../api/streamers'
 import AddRecordingModal from '../components/AddRecordingModal.vue'
 import RecordingStats from '../components/RecordingStats.vue'
+import TranscriptionPauseNotice from '../components/TranscriptionPauseNotice.vue'
 import VODList from '../components/VODList.vue'
 import { useAuth } from '../composables/useAuth'
 
