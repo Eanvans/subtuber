@@ -33,6 +33,42 @@ export async function getStreamerVODs(streamerId, options = {}) {
   };
 }
 
+export async function getStreamerRecordingStats(streamerId) {
+  const query = new URLSearchParams({ tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' });
+  return requestJson(`/api/streamers/${encodeURIComponent(streamerId)}/recording-stats?${query}`, {}, '记录概览加载失败');
+}
+
+export async function addStreamerRecording(streamerId, url) {
+  return requestJson(`/api/streamers/${encodeURIComponent(streamerId)}/recordings`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url })
+  }, '添加录像失败，请稍后重试。');
+}
+
+// 没有转录任务时返回 null
+export async function getRecordingTranscription(videoId, platform) {
+  const query = new URLSearchParams({ platform });
+  try {
+    const data = await requestJson(`/api/recordings/${encodeURIComponent(videoId)}/transcription?${query}`, {}, '转录状态加载失败');
+    return data.transcription;
+  } catch (error) {
+    if (error.status === 404) return null;
+    throw error;
+  }
+}
+
+export async function getRecordingTranscript(videoId, platform) {
+  const query = new URLSearchParams({ platform });
+  const data = await requestJson(`/api/recordings/${encodeURIComponent(videoId)}/transcript?${query}`, {}, '转录加载失败');
+  return data.lines || [];
+}
+
+export function recordingTranscriptSrtUrl(videoId, platform) {
+  const query = new URLSearchParams({ platform, format: 'srt' });
+  return `/api/recordings/${encodeURIComponent(videoId)}/transcript?${query}`;
+}
+
 export async function getTwitchStatus(streamerId) {
   if (!streamerId) {
     const res = await fetch('/api/twitch/status');
@@ -79,7 +115,11 @@ export async function getAnalysis(videoId, windowsLen, thr, searchRange, options
   const url = `/api/twitch/analysis/${encodeURIComponent(videoId)}${queryString ? '?' + queryString : ''}`;
   
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`/api/twitch/analysis/${videoId} fetch failed`);
+  if (!res.ok) {
+    const error = new Error(`/api/twitch/analysis/${videoId} fetch failed`);
+    error.status = res.status;
+    throw error;
+  }
   const data = await res.json();
   return data || null;
 }

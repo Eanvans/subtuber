@@ -8,7 +8,7 @@
         </div>
         <div>
           <h1>{{ streamerName }}</h1>
-          <p>直播回放记录与互动分析</p>
+          <p>直播记录、转录文本与互动分析</p>
         </div>
       </div>
       <div class="streamer-subscription">
@@ -26,13 +26,20 @@
       </div>
     </header>
 
+    <RecordingStats ref="recordingStats" :streamer-id="streamerId" />
+
     <section class="surface vod-panel" aria-labelledby="vod-heading">
       <header class="vod-panel-header">
         <div>
           <h2 id="vod-heading">直播回放</h2>
-          <p>选择一场直播，查看热度走势和高能片段。</p>
+          <p>选择一场直播，查看转录文本、热度走势和高能片段。</p>
         </div>
-        <span v-if="total !== null" class="vod-count">共 {{ total }} 场</span>
+        <div class="vod-panel-actions">
+          <span v-if="total !== null" class="vod-count">共 {{ total }} 场</span>
+          <button type="button" class="btn btn-outline btn-sm" @click="openAddRecording">
+            <i class="bi bi-plus-lg" aria-hidden="true"></i> 添加录像
+          </button>
+        </div>
       </header>
       <div v-if="loading" class="vod-state" role="status">正在加载直播回放…</div>
       <div v-else-if="error" class="vod-state" role="status">
@@ -49,6 +56,15 @@
         </nav>
       </template>
     </section>
+
+    <AddRecordingModal
+      v-if="addingRecording"
+      :streamer-id="streamerId"
+      :streamer-name="streamerName"
+      @close="addingRecording = false"
+      @added="refreshRecordings"
+      @request-login="$emit('request-login')"
+    />
   </main>
 </template>
 
@@ -56,6 +72,8 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getStreamerVODs, subscribe, subscribeStreamer } from '../api/streamers'
+import AddRecordingModal from '../components/AddRecordingModal.vue'
+import RecordingStats from '../components/RecordingStats.vue'
 import VODList from '../components/VODList.vue'
 import { useAuth } from '../composables/useAuth'
 
@@ -85,6 +103,8 @@ const total = ref(null)
 const pageCount = computed(() => total.value === null ? null : Math.max(1, Math.ceil(total.value / pageSize)))
 const hasMore = ref(false)
 const error = ref('')
+const recordingStats = ref(null)
+const addingRecording = ref(false)
 const subscribing = ref(false)
 const subscribedHere = ref(false)
 const subscribeError = ref('')
@@ -151,6 +171,16 @@ async function fetchVods() {
   }
 }
 
+function openAddRecording() {
+  if (currentUser.value) addingRecording.value = true
+  else emit('request-login')
+}
+
+function refreshRecordings() {
+  void fetchVods()
+  void recordingStats.value?.reload()
+}
+
 async function subscribeToStreamer() {
   const user = currentUser.value
   if (!user) {
@@ -194,6 +224,7 @@ watch([streamerId, page], ([id], [previousId] = []) => {
     streamerProfile.value = null
     streamerInfo.value = null
     total.value = null
+    addingRecording.value = false
   }
   void fetchVods()
 }, { immediate: true })
@@ -222,6 +253,7 @@ watch([streamerId, page], ([id], [previousId] = []) => {
 .vod-panel-header { display: flex; justify-content: space-between; align-items: center; gap: .7rem; padding: 1.15rem 1.25rem; }
 .vod-panel-header h2 { margin: 0; font-size: 1.2rem; }
 .vod-panel-header p { margin: .35rem 0 0; color: var(--muted-2); font-size: .83rem; }
+.vod-panel-actions { flex-shrink: 0; display: flex; align-items: center; gap: .75rem; }
 .vod-count { flex-shrink: 0; color: var(--muted-2); font-size: .78rem; }
 .vod-state { padding: 3.25rem 1rem; border-top: 1px solid var(--border); text-align: center; color: var(--muted-2); font-size: .86rem; }
 .vod-state p { margin: 0 0 .65rem; }
