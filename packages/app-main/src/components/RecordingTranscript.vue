@@ -9,12 +9,13 @@
       <a v-if="lines.length" :href="srtUrl" class="btn btn-outline btn-sm"><i class="bi bi-download" aria-hidden="true"></i> 下载 SRT</a>
     </header>
 
-    <TranscriptionPauseNotice v-if="!loading && task?.status !== 'succeeded'" />
+    <TranscriptionPauseNotice v-if="!loading && canTranscribe(platform) && task?.status !== 'succeeded'" />
     <div v-if="loading" class="transcript-state" role="status">正在加载转录…</div>
     <div v-else-if="error" class="transcript-state" role="status">
       <p>{{ error }}</p>
       <button type="button" class="btn btn-outline btn-sm" @click="load()">重新加载</button>
     </div>
+    <div v-else-if="!canTranscribe(platform) && task?.status !== 'succeeded'" class="transcript-state">暂不支持转录 YouTube 直播。</div>
     <div v-else-if="!task || task.status === 'failed'" class="transcript-state">
       <p>{{ task ? '这场直播转录失败。' : '这场直播还没有转录。' }}</p>
       <p v-if="transcriptionError(task)" class="failure-reason">原因：{{ transcriptionError(task) }}</p>
@@ -55,7 +56,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { addStreamerRecording, getRecordingTranscript, getRecordingTranscription, recordingTranscriptSrtUrl } from '../api/streamers'
 import { useAuth } from '../composables/useAuth'
 import { formatClock } from '../utils/duration'
-import { describeTranscription, transcriptionError } from '../utils/transcription'
+import { canTranscribe, describeTranscription, transcriptionError } from '../utils/transcription'
 import TranscriptionPauseNotice from './TranscriptionPauseNotice.vue'
 
 const POLL_INTERVAL_MS = 15_000
