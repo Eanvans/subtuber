@@ -4,7 +4,7 @@
       <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
       <div>
         <p class="pause-title">转录服务出错，转录队列已暂停</p>
-        <p>预计 {{ formatCreatedAt(pause.resume_at) }} 自动重试。排队中的录像会保留，新添加的录像也会等到恢复后再转录。</p>
+        <p>预计 {{ formatCreatedAt(pause.resume_at) }} 自动重试。排队中的录像会保留；如果你打开了桌面端 SubTuber Downloader，它会自动协助处理。</p>
         <p class="pause-reason">原因：{{ pause.reason }}</p>
       </div>
     </div>

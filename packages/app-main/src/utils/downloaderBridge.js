@@ -53,3 +53,13 @@ export async function sendVODDownloadRequest(request) {
   if (!response.ok) throw new Error(payload?.error || '下载任务发送失败，请稍后重试。')
   return payload
 }
+
+/** 把领取到的协助任务放进桌面端的下载队列 */
+export async function sendAssistJob(job) {
+  const response = await bridgeFetch('/assist', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(job)
+  })
+  if (!response.ok) throw new Error('桌面端没有接受协助任务。')
+}

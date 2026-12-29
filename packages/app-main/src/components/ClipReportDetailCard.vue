@@ -1,7 +1,8 @@
 <template>
   <article class="clip-detail-card">
     <div class="clip-timing">
-      <template v-if="report.locked">
+      <span v-if="report.awaitingSummary" class="clip-locked"><i class="bi bi-hourglass-split" aria-hidden="true"></i> 热点待总结，总结完成后可解锁起止时间</span>
+      <template v-else-if="report.locked">
         <span class="clip-locked"><i class="bi bi-lock" aria-hidden="true"></i> 起止时间和得分待解锁</span>
         <button type="button" class="btn btn-outline btn-sm" :disabled="unlockDisabled" @click="$emit('unlock')">
           {{ report.unlock_price_points > 0 ? `解锁片段 · ${report.unlock_price_points} 积分` : '积分解锁片段' }}
@@ -41,7 +42,7 @@
       </template>
     </div>
     <p class="clip-summary">{{ report.summary || '暂无片段摘要' }}</p>
-    <ClipReportComments :report-id="report.id" @request-login="$emit('request-login')" />
+    <ClipReportComments v-if="!report.awaitingSummary" :report-id="report.id" @request-login="$emit('request-login')" />
   </article>
 </template>
 

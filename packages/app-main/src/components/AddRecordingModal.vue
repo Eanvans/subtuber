@@ -34,7 +34,7 @@
             @input="error = ''"
           />
           <p v-if="error" id="recording-url-error" class="link-error" role="alert">{{ error }}</p>
-          <p v-else id="recording-url-hint" class="link-hint">支持 Twitch 录像链接，暂不支持 YouTube。</p>
+          <p v-else id="recording-url-hint" class="link-hint">支持 Twitch 和 YouTube 录像。YouTube 需要由桌面端 SubTuber Downloader 下载。</p>
         </div>
         <footer class="workspace-dialog-actions">
           <button type="button" class="btn btn-outline" :disabled="submitting" @click="closeDialog">取消</button>
