@@ -46,6 +46,26 @@ export async function addStreamerRecording(streamerId, url) {
   }, '添加录像失败，请稍后重试。');
 }
 
+// 需要桌面端协助下载的录像
+export async function getAssistTasks() {
+  const data = await requestJson('/api/assist/tasks', { cache: 'no-store' }, '协助任务加载失败');
+  return data.tasks || [];
+}
+
+export async function claimAssistTask(taskId) {
+  const data = await requestJson(`/api/assist/tasks/${encodeURIComponent(taskId)}/claim`, { method: 'POST' }, '领取协助任务失败');
+  return data.job;
+}
+
+// 领取后没能交给桌面端：归还任务
+export async function releaseAssistTask(job, reason) {
+  return requestJson(`/api/assist/uploads/${encodeURIComponent(job.task_id)}/fail`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${job.token}` },
+    body: JSON.stringify({ error: reason, permanent: false })
+  }, '归还协助任务失败');
+}
+
 // 转录服务出错时整个队列会暂停：{ paused, reason, resume_at }
 export async function getTranscriptionQueueStatus() {
   return requestJson('/api/transcriptions/status', {}, '转录队列状态加载失败');

@@ -14,9 +14,9 @@
       <time v-if="vod.streamed_at || vod.created_at" :datetime="vod.streamed_at || vod.created_at">{{ formatCreatedAt(vod.streamed_at || vod.created_at) }}</time>
       <span v-else>—</span>
       <span class="vod-duration">{{ formatDuration(vod.duration || vod.duration_seconds) }}</span>
-      <span class="vod-transcription" :data-state="describeTranscription(vod.transcription, vod.platform).state">
-        <i class="bi" :class="describeTranscription(vod.transcription, vod.platform).icon" aria-hidden="true"></i>
-        {{ describeTranscription(vod.transcription, vod.platform).label }}
+      <span class="vod-transcription" :data-state="describeTranscription(vod.transcription).state">
+        <i class="bi" :class="describeTranscription(vod.transcription).icon" aria-hidden="true"></i>
+        {{ describeTranscription(vod.transcription).label }}
       </span>
       <span class="vod-arrow" aria-hidden="true">→</span>
     </RouterLink>
@@ -44,7 +44,7 @@ function formatDuration(duration) {
 .vod-list { border-bottom: 1px solid var(--border); }
 .vod-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 5.5rem 10rem 4rem 6.2rem 1rem;
+  grid-template-columns: minmax(0, 1fr) 5.5rem 10rem 4rem 7.2rem 1rem;
   align-items: center;
   gap: .75rem;
   padding: .85rem 1.25rem;

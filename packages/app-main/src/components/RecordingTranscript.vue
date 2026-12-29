@@ -9,13 +9,12 @@
       <a v-if="lines.length" :href="srtUrl" class="btn btn-outline btn-sm"><i class="bi bi-download" aria-hidden="true"></i> 下载 SRT</a>
     </header>
 
-    <TranscriptionPauseNotice v-if="!loading && canTranscribe(platform) && task?.status !== 'succeeded'" />
+    <TranscriptionPauseNotice v-if="!loading && task?.status !== 'succeeded'" />
     <div v-if="loading" class="transcript-state" role="status">正在加载转录…</div>
     <div v-else-if="error" class="transcript-state" role="status">
       <p>{{ error }}</p>
       <button type="button" class="btn btn-outline btn-sm" @click="load()">重新加载</button>
     </div>
-    <div v-else-if="!canTranscribe(platform) && task?.status !== 'succeeded'" class="transcript-state">暂不支持转录 YouTube 直播。</div>
     <div v-else-if="!task || task.status === 'failed'" class="transcript-state">
       <p>{{ task ? '这场直播转录失败。' : '这场直播还没有转录。' }}</p>
       <p v-if="transcriptionError(task)" class="failure-reason">原因：{{ transcriptionError(task) }}</p>
@@ -23,6 +22,11 @@
         {{ requesting ? '正在提交…' : !currentUser ? '登录后转录' : task ? '重新转录' : '转录这场直播' }}
       </button>
       <p v-if="requestError" class="request-error" role="alert">{{ requestError }}</p>
+    </div>
+    <div v-else-if="task.status === 'awaiting_upload'" class="transcript-state" role="status">
+      <p>{{ status.label }}</p>
+      <progress v-if="task.assist?.progress" :value="task.assist.progress" max="1" aria-label="桌面端处理进度"></progress>
+      <p class="hint">服务器暂时无法处理这场录像。登录后打开 SubTuber 网页和桌面端 SubTuber Downloader，就会自动下载并上传，不需要操作。</p>
     </div>
     <div v-else-if="task.status !== 'succeeded'" class="transcript-state" role="status">
       <p>{{ status.label }}<template v-if="task.total_segments">，已完成 {{ task.completed_segments }} / {{ task.total_segments }} 段</template></p>
@@ -56,7 +60,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { addStreamerRecording, getRecordingTranscript, getRecordingTranscription, recordingTranscriptSrtUrl } from '../api/streamers'
 import { useAuth } from '../composables/useAuth'
 import { formatClock } from '../utils/duration'
-import { canTranscribe, describeTranscription, transcriptionError } from '../utils/transcription'
+import { describeTranscription, transcriptionError } from '../utils/transcription'
 import TranscriptionPauseNotice from './TranscriptionPauseNotice.vue'
 
 const POLL_INTERVAL_MS = 15_000
@@ -133,7 +137,7 @@ async function load({ quiet = false } = {}) {
   } finally {
     if (version === requestVersion) {
       loading.value = false
-      if (['queued', 'processing'].includes(task.value?.status)) {
+      if (['queued', 'processing', 'awaiting_upload'].includes(task.value?.status)) {
         pollTimer = setTimeout(() => load({ quiet: true }), POLL_INTERVAL_MS)
       }
     }

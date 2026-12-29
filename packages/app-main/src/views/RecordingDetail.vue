@@ -61,9 +61,9 @@
       <div v-if="reportsLoading && !hotMoments.length" class="analysis-state" role="status">正在加载片段报告…</div>
       <div v-else-if="reportsError" class="analysis-state" role="status">
         <p>{{ reportsError }}</p>
-        <button type="button" class="btn btn-outline btn-sm" @click="fetchReports">重新加载</button>
+        <button type="button" class="btn btn-outline btn-sm" @click="fetchReports()">重新加载</button>
       </div>
-      <div v-else-if="!hotMoments.length" class="analysis-state">暂无片段报告</div>
+      <div v-else-if="!hotMoments.length" class="analysis-state">暂无热点片段</div>
       <ol v-else class="moments-list">
         <li v-for="moment in hotMoments" :key="moment.id" class="moment">
           <ClipReportDetailCard
@@ -278,9 +278,12 @@ export default {
       return Number.isFinite(seconds) && seconds >= 0 ? seconds : null
     }
 
-    const fetchReports = async () => {
+    // 有热点待总结时定时刷新，总结写入后自动显示。
+    let summaryTimer = 0
+    const fetchReports = async ({ quiet = false } = {}) => {
       const request = ++reportsRequest
-      reportsLoading.value = true
+      clearTimeout(summaryTimer)
+      if (!quiet) reportsLoading.value = true
       reportsError.value = ''
       try {
         const data = await getRecordingClipReports(videoId, platformLabel.value.toLowerCase())
@@ -297,6 +300,7 @@ export default {
             id: report.id,
             markerNo: index + 1,
             locked: !unlocked && report.highlight_count > 0,
+            awaitingSummary: report.status === 'awaiting_summary',
             highlight_count: report.highlight_count,
             windows,
             comments_score: unlocked ? report.comments_score : null,
@@ -306,9 +310,15 @@ export default {
           }
         })
       } catch {
-        if (request === reportsRequest) reportsError.value = '片段报告加载失败，请重试。'
+        // 后台刷新失败时保留已显示的内容，下次再试。
+        if (request === reportsRequest && !quiet) reportsError.value = '片段报告加载失败，请重试。'
       } finally {
-        if (request === reportsRequest) reportsLoading.value = false
+        if (request === reportsRequest) {
+          reportsLoading.value = false
+          if (hotMoments.value.some(moment => moment.awaitingSummary)) {
+            summaryTimer = setTimeout(() => fetchReports({ quiet: true }), 60000)
+          }
+        }
       }
     }
 
@@ -639,6 +649,7 @@ export default {
     onBeforeUnmount(() => {
       analysisRequest += 1
       reportsRequest += 1
+      clearTimeout(summaryTimer)
       activeReport.value = null
       if (chartInstance) {
         chartInstance.destroy()

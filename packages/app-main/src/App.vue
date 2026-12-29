@@ -169,12 +169,14 @@ import { useRoute } from 'vue-router'
 import Login from '../../shared-auth/Login.vue'
 import AddStreamerModal from './components/AddStreamerModal.vue'
 import SubscriptionSidebar from './components/SubscriptionSidebar.vue'
+import { useAssistDispatch } from './composables/useAssistDispatch'
 import { useAuth } from './composables/useAuth'
 import { formatPoints, usePointsWallet } from './composables/usePointsWallet'
 import { showNotification } from './utils/notification'
 
 const route = useRoute()
 const { currentUser, setUser } = useAuth()
+useAssistDispatch()
 const { wallet, walletLoading, walletError, refreshWallet, checkDailyReward } = usePointsWallet()
 const currentYear = new Date().getFullYear()
 const navigationOpen = ref(false)
