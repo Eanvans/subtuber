@@ -89,6 +89,13 @@ export async function getRecordingTranscript(videoId, platform) {
   return data.lines || [];
 }
 
+// 按内容搜索所有转录：{ items, terms, semantic }，semantic 为 false 表示只用了关键词匹配
+export async function searchTranscripts({ q, streamerId }, { signal } = {}) {
+  const query = new URLSearchParams({ q });
+  if (streamerId) query.append('streamer_id', streamerId);
+  return requestJson(`/api/search/transcripts?${query}`, { signal }, '搜索失败，请稍后重试');
+}
+
 export function recordingTranscriptSrtUrl(videoId, platform) {
   const query = new URLSearchParams({ platform, format: 'srt' });
   return `/api/recordings/${encodeURIComponent(videoId)}/transcript?${query}`;
