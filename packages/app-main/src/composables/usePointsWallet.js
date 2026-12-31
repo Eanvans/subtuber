@@ -1,12 +1,13 @@
 import { ref } from 'vue'
 import { claimDailyLoginReward, getUserPointsWallet } from '../api/streamers'
+import { showNotification } from '../utils/notification'
 import { useAuth } from './useAuth'
 
 const wallet = ref(null)
 const walletLoading = ref(false)
 const walletError = ref('')
 const dailyRewardStatus = ref('')
-const { currentUser } = useAuth()
+const { currentUser, setUser } = useAuth()
 let walletUser = null
 let latestRequest = 0
 const pointsFormat = new Intl.NumberFormat('zh-CN')
@@ -36,7 +37,13 @@ async function refreshWallet() {
   } catch (error) {
     if (request !== latestRequest || currentUser.value !== user) return
     wallet.value = null
-    walletError.value = error.status === 401 ? '登录已过期，请重新登录。' : '积分余额暂时无法获取。'
+    if (error.status === 401) {
+      // 本地保存的用户信息可能比服务端登录更久：以服务端为准，回到未登录状态。
+      setUser(null)
+      showNotification('登录已过期，请重新登录。')
+      return
+    }
+    walletError.value = '积分余额暂时无法获取。'
   } finally {
     if (request === latestRequest) walletLoading.value = false
   }
