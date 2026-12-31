@@ -46,7 +46,7 @@
       <p v-if="!visibleLines.length" class="transcript-state">没有找到“{{ keyword }}”</p>
       <ol v-else class="transcript-lines" tabindex="0" aria-label="转录文本">
         <li v-for="line in visibleLines" :key="line.index">
-          <a v-if="videoUrl" :href="timeLink(line.start_ms)" target="_blank" rel="noopener noreferrer" :aria-label="`跳转到视频 ${line.time}`">{{ line.time }}</a>
+          <a v-if="videoUrl" :href="videoTimeUrl(platform, videoId, line.start_ms)" target="_blank" rel="noopener noreferrer" :aria-label="`跳转到视频 ${line.time}`">{{ line.time }}</a>
           <span v-else class="line-time">{{ line.time }}</span>
           <span class="line-text"><template v-for="(part, i) in highlight(line.text)" :key="i"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
         </li>
@@ -60,6 +60,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { addStreamerRecording, getRecordingTranscript, getRecordingTranscription, recordingTranscriptSrtUrl } from '../api/streamers'
 import { useAuth } from '../composables/useAuth'
 import { formatClock } from '../utils/duration'
+import { videoTimeUrl } from '../utils/platform'
 import { describeTranscription, transcriptionError } from '../utils/transcription'
 import TranscriptionPauseNotice from './TranscriptionPauseNotice.vue'
 
@@ -88,15 +89,6 @@ const visibleLines = computed(() => {
   const needle = keyword.value.toLowerCase()
   return needle ? lines.value.filter(line => line.text.toLowerCase().includes(needle)) : lines.value
 })
-
-function timeLink(startMs) {
-  const seconds = Math.floor(startMs / 1000)
-  const url = new URL(props.videoUrl)
-  url.searchParams.set('t', props.platform === 'twitch'
-    ? `${Math.floor(seconds / 3600)}h${Math.floor(seconds % 3600 / 60)}m${seconds % 60}s`
-    : `${seconds}s`)
-  return url.href
-}
 
 function highlight(text) {
   const needle = keyword.value.toLowerCase()
