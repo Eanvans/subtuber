@@ -33,6 +33,9 @@
           >
             <i class="bi bi-collection-play" aria-hidden="true"></i> 切片市场
           </RouterLink>
+          <RouterLink to="/search" :class="{ selected: route.name === 'search' }" @click="closeNavigation">
+            <i class="bi bi-search" aria-hidden="true"></i> 内容搜索
+          </RouterLink>
         </nav>
       </div>
 
@@ -199,7 +202,8 @@ const pageLabels = {
   privacy: '隐私政策',
   terms: '服务条款',
   'streamer-detail': '直播回放',
-  recording: '回放分析'
+  recording: '回放分析',
+  search: '内容搜索'
 }
 const pageLabel = computed(() => pageLabels[route.name] || (route.hash === '#clip-market' ? '切片市场' : '数据概览'))
 const accountLabel = computed(() => currentUser.value?.displayName || currentUser.value?.email || '我的账号')

@@ -20,6 +20,7 @@ const router = createRouter({
     { path: '/recharge', name: 'recharge', component: () => import('./views/Recharge.vue') },
     { path: '/privacy', name: 'privacy', component: Privacy },
     { path: '/terms', name: 'terms', component: Terms },
+    { path: '/search', name: 'search', component: () => import('./views/Search.vue') },
     { path: '/streamer/:streamer_id', name: 'streamer-detail', component: () => import('./views/StreamerDetail.vue') },
     { path: '/recording/:video_id', name: 'recording', component: () => import('./views/RecordingDetail.vue') }
   ]
