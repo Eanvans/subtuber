@@ -8,7 +8,7 @@
     </header>
 
     <form class="surface search-form" role="search" @submit.prevent="submit">
-      <input v-model="text" type="search" class="input" maxlength="200" placeholder="例如：GTA 6、AI 绘画、最近的赞助" aria-label="搜索内容" />
+      <input v-model="text" type="search" class="input" maxlength="200" placeholder="例如：lumi 对 GTA 的看法、AI 绘画、最近的赞助" aria-label="搜索内容" />
       <select v-model="streamerId" class="input" aria-label="主播" @change="text.trim() && submit()">
         <option value="">全部主播</option>
         <option v-for="streamer in streamers" :key="streamer.id" :value="streamer.id">{{ streamer.name || streamer.id }}</option>
@@ -26,6 +26,7 @@
       <button type="button" class="btn btn-outline btn-sm" @click="search">重试</button>
     </div>
     <template v-else-if="result">
+      <p v-if="result.streamers.length" class="search-notice">只搜索主播 <strong>{{ result.streamers.join('、') }}</strong> 的直播。</p>
       <p v-if="!result.semantic" class="search-notice">语义匹配暂不可用，目前只按关键词匹配。可以试试主播实际会说的词或语言。</p>
       <div v-if="!result.items.length" class="surface search-state" role="status">没有找到相关内容，换个说法试试。</div>
       <template v-else>
@@ -47,6 +48,10 @@
                 <i class="bi bi-play-fill" aria-hidden="true"></i> 从 {{ formatClock(item.match_ms / 1000) }} 播放
               </a>
             </header>
+            <div v-if="item.topic_title || item.topic_summary" class="result-topic">
+              <h3 v-if="item.topic_title">{{ item.topic_title }}</h3>
+              <p v-if="item.topic_summary">{{ item.topic_summary }}</p>
+            </div>
             <ol class="result-lines">
               <li v-for="line in item.expanded ? item.lines : item.preview" :key="line.start_ms">
                 <a :href="videoTimeUrl(item.platform, item.video_id, line.start_ms)" target="_blank" rel="noopener noreferrer" :aria-label="`跳转到视频 ${formatClock(line.start_ms / 1000)}`">{{ formatClock(line.start_ms / 1000) }}</a>
@@ -120,6 +125,7 @@ async function search() {
     result.value = {
       semantic: data.semantic,
       terms: data.terms || [],
+      streamers: data.streamers || [],
       items: (data.items || []).map(item => ({
         ...item, key: `${item.platform}-${item.video_id}-${item.start_ms}`, preview: previewLines(item), expanded: false
       }))
@@ -161,6 +167,9 @@ onBeforeUnmount(() => {
 .search-result h2 a { color: var(--text); text-decoration: none; }
 .search-result h2 a:hover { color: var(--accent); text-decoration: underline; }
 .result-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; margin: .4rem 0 0; color: var(--muted-2); font-size: .82rem; }
+.result-topic { margin-top: .85rem; padding: .7rem .85rem; border-left: 3px solid var(--accent); border-radius: 4px; background: var(--surface-2, rgba(0, 0, 0, .03)); }
+.result-topic h3 { margin: 0; font-size: .92rem; line-height: 1.5; }
+.result-topic p { margin: .25rem 0 0; color: var(--muted-2); font-size: .86rem; line-height: 1.6; }
 .result-lines { margin-top: .85rem; }
 .result-lines li { display: grid; grid-template-columns: 4.6rem minmax(0, 1fr); gap: .75rem; padding: .25rem 0; font-size: .9rem; line-height: 1.65; }
 .result-lines a { font-size: .79rem; font-variant-numeric: tabular-nums; line-height: 1.88; text-decoration: none; }
