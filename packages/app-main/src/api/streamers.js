@@ -96,6 +96,16 @@ export async function searchTranscripts({ q, streamerId }, { signal } = {}) {
   return requestJson(`/api/search/transcripts?${query}`, { signal }, '搜索失败，请稍后重试');
 }
 
+// 让 AI 判断哪些片段回答了问题并写出结论：{ verdict, answer, items }，answer 里的 [n] 对应 items 的 ref
+export async function answerSearch({ q, streamerId }, { signal } = {}) {
+  return requestJson('/api/search/answer', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ q, streamer_id: streamerId }),
+    signal
+  }, 'AI 结论暂时不可用');
+}
+
 export function recordingTranscriptSrtUrl(videoId, platform) {
   const query = new URLSearchParams({ platform, format: 'srt' });
   return `/api/recordings/${encodeURIComponent(videoId)}/transcript?${query}`;
