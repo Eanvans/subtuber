@@ -78,6 +78,13 @@
       </ol>
     </section>
 
+    <RecordingTopics
+      v-if="transcription?.status === 'succeeded'"
+      :video-id="String(videoId)"
+      :platform="platformLabel.toLowerCase()"
+      :video-url="vodExternalUrl"
+    />
+
     <RecordingTranscript
       :video-id="String(videoId)"
       :platform="platformLabel.toLowerCase()"
@@ -187,12 +194,13 @@ import { formatPlatformName } from '../utils/platform'
 import { showNotification } from '../utils/notification'
 import { checkDownloaderBridge, sendVODDownloadRequest } from '../utils/downloaderBridge'
 import ClipReportDetailCard from '../components/ClipReportDetailCard.vue'
+import RecordingTopics from '../components/RecordingTopics.vue'
 import RecordingTranscript from '../components/RecordingTranscript.vue'
 import Chart from 'chart.js/auto'
 
 export default {
   name: 'RecordingDetail',
-  components: { ClipReportDetailCard, RecordingTranscript },
+  components: { ClipReportDetailCard, RecordingTopics, RecordingTranscript },
   emits: ['request-login'],
   setup(_, { emit }) {
     const TIME_SERIES_PAGE_SIZE = 1200

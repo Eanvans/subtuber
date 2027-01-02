@@ -89,6 +89,18 @@ export async function getRecordingTranscript(videoId, platform) {
   return data.lines || [];
 }
 
+// AI 从整场转录里整理出的话题，按时间顺序，还没整理时为空数组；服务器没有启用搜索时返回 null
+export async function getRecordingTopics(videoId, platform) {
+  const query = new URLSearchParams({ platform });
+  try {
+    const data = await requestJson(`/api/recordings/${encodeURIComponent(videoId)}/topics?${query}`, {}, '话题加载失败');
+    return data.topics;
+  } catch (error) {
+    if (error.status === 503) return null;
+    throw error;
+  }
+}
+
 // 按内容搜索所有转录：{ items, terms, semantic }，semantic 为 false 表示只用了关键词匹配
 export async function searchTranscripts({ q, streamerId }, { signal } = {}) {
   const query = new URLSearchParams({ q });
